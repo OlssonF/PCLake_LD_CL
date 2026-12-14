@@ -42,8 +42,14 @@ dirSave <- dirShell
 ## load external functions from the scripts folder
 source(file.path(dirShell, "scripts", "R_system", "functions.R"))
 source(file.path(dirShell, "scripts", "R_system", "functions_PCLake.R")) 
-# use the functions from the pathway optimisation workcase for now
-source(file.path(dirShell, "work_cases", "PCLake_pathway_optimisation", "R/optim_functions.R"))
+
+source('R/config_funs.R')
+source('R/evaluation_funs.R')
+source('R/lake_setup_funs.R')
+source('R/logging_funs.R')
+source('R/objective_funs.R')
+source('R/pathway_funs.R')
+
 ## 2. Loading DATM file ------------------
 lDATM_SETTINGS <- PCModelReadDATMFile_PCLakePlus(fileXLS  = fileDATM,folderTXT = 'input',
                                                  locDATM = "excel",

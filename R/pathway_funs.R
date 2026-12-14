@@ -235,8 +235,8 @@ run_pathway <- function(val_pars, name_pars, current_val, initial_conditions = N
       mutate(total = 1 - (rowSums(across(all_of(sagis_groups))))) |> 
       # sum the differences for each of the SAGIS parameters
       # 1 minus to get the right multiplier
-      mutate(total = ifelse(total < 0, 0.01, total)) # multiplier cannot be less than 1
-    full_join(lDATM_SETTINGS_obj$forcings$sSet2$mPLoadEpi, by = 'time') |> 
+      mutate(total = ifelse(total < 0, 0.01, total)) |> # multiplier cannot be less than 0
+      full_join(lDATM_SETTINGS_obj$forcings$sSet2$mPLoadEpi, by = 'time') |> 
       mutate(value = value * total) |> 
       # what is the change in P load
       select(time, value) |> 

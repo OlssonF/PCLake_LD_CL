@@ -445,6 +445,7 @@ ES_opt <- foreach(i = 1:nrow(last_iteration),
                     name_pars <- possible_measures$parameter
                     
                     model_output <- run_pathway(val_pars, name_pars, possible_measures$current_val,
+                                                measure_map = possible_measures,
                                                 initial_conditions = equilibrium_states)
                     
                     res <- evaluate_pathway_es(model_output, desired_es, eval_settings, return_detail = TRUE)
@@ -480,6 +481,7 @@ state_pathways <- foreach(i = 1:nrow(last_iteration),
                             name_pars <- possible_measures$parameter
                             
                             model_output <- run_pathway(val_pars, name_pars, possible_measures$current_val, 
+                                                        measure_map = possible_measures,
                                                         initial_conditions = equilibrium_states)
                             
                             n_years <- max(floor((model_output$time - 1) / 365) + 1)
