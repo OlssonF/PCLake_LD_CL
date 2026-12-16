@@ -32,23 +32,23 @@
 # ============================================================================
 
 build_site_lookup <- function(sitemap_path) {
-
+  
   raw <- read_excel(sitemap_path, sheet = "in")
-
+  
   names(raw) <- c(
     "NAME", "WBID", "WBID_uklakesportal", "site_UWMN",
     "site_lakestour_chemteox", "lake_lakestour_zoo", "site_microbial",
     "EA_label", "EA_notation",
     "site_algae", "site_chemistry", "site_secchi", "site_tempox"
   )
-
+  
   # NAME / WBID are only populated on the first row of each lake's block;
   # subsequent rows (extra EA sampling points under the same lake) repeat
   # the same lake but leave NAME/WBID blank. Forward-fill to attach them.
   lookup <- raw %>%
     tidyr::fill(NAME, WBID, WBID_uklakesportal, .direction = "down") %>%
     mutate(WBID = as.integer(WBID))
-
+  
   lookup
 }
 
@@ -80,7 +80,7 @@ lakestour_chem_name_aliases <- c(
 # ============================================================================
 
 build_lake_metadata <- function(portal_path, rt_path) {
-
+  
   portal <- read_excel(portal_path, sheet = "Combined") %>%
     mutate(WBID = as.integer(WBID)) %>%
     select(
@@ -93,7 +93,7 @@ build_lake_metadata <- function(portal_path, rt_path) {
       CTAREA_ha = CTAREA,
       HS_CATCHMENT_MEAN_ALTITUDE_M, HS_CATCHMENT_MEAN_SLOPE_DEG
     )
-
+  
   # Robust column pickup (the DISCHARGE column name varies with m3/y vs m3.y.)
   rt_raw <- read.csv(rt_path)
   disch_col <- grep("^DISCHARGE", names(rt_raw), value = TRUE)[1]
@@ -104,12 +104,12 @@ build_lake_metadata <- function(portal_path, rt_path) {
       DISCHARGE_m3y = .data[[disch_col]],
       RET_TIME_yrs = RET_TIMEyrs
     )
-
+  
   lake_metadata <- portal %>%
     left_join(rt, by = "WBID") %>%
     distinct(WBID, .keep_all = TRUE) %>%
     arrange(WBID)
-
+  
   lake_metadata
 }
 
@@ -138,10 +138,10 @@ build_lake_metadata <- function(portal_path, rt_path) {
 # ============================================================================
 
 build_variable_mapping <- function() {
-
+  
   tribble(
     ~source, ~raw_code, ~variable_code, ~description, ~raw_unit, ~standard_unit, ~conversion_factor, ~review,
-
+    
     # ---- UKCEH_Monitoring: chemistry.csv (81 codes; only these documented
     #      in metadata.csv, unit assumed as given there - file has no unit column) ----
     "UKCEH_Monitoring_chemistry", "ALKA", "ALKA", "alkalinity",                        "unspecified", "unspecified", 1, "Unit per metadata.csv is ambiguous (labelled ugL but alkalinity is usually ueq/L or mg/L CaCO3) - verify before using quantitatively",
@@ -157,14 +157,14 @@ build_variable_mapping <- function() {
     # all other chemistry.csv codes not listed here are passed through
     # unchanged (variable_code = raw code, unit = "unspecified") by the
     # loader - see 04_load_sources.R
-
+    
     # ---- UKCEH_Monitoring: temperature_and_oxygen.csv ----
     "UKCEH_Monitoring_tempox", "TEMP", "TEMP", "temperature",       "degree_C",   "degree_C", 1, "",
     "UKCEH_Monitoring_tempox", "OXYG", "OXYG", "oxygen saturation", "saturation", "percent",  1, "",
-
+    
     # ---- UKCEH_Monitoring: Secchi.csv ----
     "UKCEH_Monitoring_secchi", "SECC", "SECC", "secchi depth", "metre", "m", 1, "",
-
+    
     # ---- UKCEH_LakesTour: CHEM sheet (wide -> long; column headers below) ----
     "UKCEH_LakesTour_CHEM", "Total P ug/L",       "TOTP", "total phosphorus",           "ug/L",  "ug/L", 1,    "",
     "UKCEH_LakesTour_CHEM", "PO4-P ug/L",         "PO4P", "soluble reactive phosphorus", "ug/L",  "ug/L", 1,    "",
@@ -183,16 +183,29 @@ build_variable_mapping <- function() {
     "UKCEH_LakesTour_CHEM", "Mg uE/L",            "MAGN_ueqL", "magnesium (charge-equivalents)",  "uE/L", "ueq/L", 1, "",
     "UKCEH_LakesTour_CHEM", "Na uE/L",            "SODI_ueqL", "sodium (charge-equivalents)",     "uE/L", "ueq/L", 1, "",
     "UKCEH_LakesTour_CHEM", "K uE/L",             "POTA_ueqL", "potassium (charge-equivalents)",  "uE/L", "ueq/L", 1, "",
-
+    
     # ---- UKCEH_LakesTour: TeOx sheet ----
     "UKCEH_LakesTour_TeOx", "TEMP",        "TEMP",       "temperature",       "degree_C", "degree_C", 1, "",
     "UKCEH_LakesTour_TeOx", "OXY(%)",      "OXYG",       "oxygen saturation", "percent",  "percent",  1, "",
     "UKCEH_LakesTour_TeOx", "OXY(mg/L)",   "OXYG_mgL",   "oxygen concentration (mass basis)",  "mg/L",   "mg/L",   1, "Not converted to %sat (requires temperature/pressure-dependent solubility) - kept as separate variable",
     "UKCEH_LakesTour_TeOx", "OXY(µmol/L)", "OXYG_umolL", "oxygen concentration (molar basis)", "umol/L", "umol/L", 1, "Not converted - kept as separate variable",
-
+    
     # ---- UWMN_Scoat_Burnmoor.xlsx ----
     "UKCEH_UWMN", "Value", "TEMP", "temperature (assumed - no variable name given in source file; values/range consistent with lake temperature profiles)", "degree_C_assumed", "degree_C", 1, "Confirm with data provider - source file has no variable/units column",
-
+    
+    "UKCEH_UWMN_chem", "Alkalinity (µeq/L)", "ALKA_ueqL", "alkalinity (charge-equivalents)", "ueq/L", "ueq/L", 1, "",
+    "UKCEH_UWMN_chem", "Cond(µS/cm)", "COND", "conductivity", "µS/cm", "unspecified", 1, "",
+    "UKCEH_UWMN_chem", "NH4-N (mg/L)", "NH4N", "ammoniacal nitrogen", "mg/L",  "ug/L", 1000, "",
+    "UKCEH_UWMN_chem", "NO3-N (mg/L)", "NO3N", "nitrate nitrogen", "mg/L", "ug/L", 1000, "",
+    "UKCEH_UWMN_chem", "pH", "PH", "pH", "pH units", "pH units", 1, "",
+    "UKCEH_UWMN_chem", "PO4-P (mg/L)","PO4P", "soluble reactive phosphorus", "mg/L",  "ug/L", 1000, "",
+    "UKCEH_UWMN_chem", "TDN (ppm)", "TODN", "total dissolved nitrogen", "ppm", "ug/L", 1000, "",
+    "UKCEH_UWMN_chem", "TDP (mg/L)", "TODP", "total dissolved phosphorus", "mg/L", "ug/L", 1000, "",
+    
+    # All other UWMN variables not listed here (Fe, DOC, Si, SO4) are passed through unchanged (variable_code = sanitised raw
+    # label, unit = as reported) by the loader.									
+    
+    
     # ---- EA_WQ: LDFiltered_*.csv (determinand.label -> code) ----
     "EA_WQ", "Temp Water",    "TEMP", "temperature",                  "cel",  "degree_C", 1,    "",
     "EA_WQ", "O Diss %sat",   "OXYG", "oxygen saturation",            "%",    "percent",  1,    "",
@@ -220,7 +233,7 @@ build_variable_mapping <- function() {
     # hardness, colour, turbidity, TOC, coliforms, phenol, oil&grease,
     # solids) are passed through unchanged (variable_code = sanitised raw
     # label, unit = as reported) by the loader.
-
+    
     # ---- Hydroscape: hydroscape_chemistry_lakes_eidc.csv /
     #      hydroscape_chemistry_uplands_eidc.csv (short 2017-2018 campaign
     #      dataset, wide format, one row per discrete grab sample) ----
@@ -377,7 +390,7 @@ build_hydroscape_sample_mapping <- function() {
     "Rydal oxycline",    "Rydal Water", "oxycline",
     "Stonethwaite Beck", NA, "stream",
     "Watendlath Beck",   NA, "stream", # distinct from Watendlath Tarn below
-
+    
     # -- hydroscape_chemistry_uplands_eidc.csv --
     # tarn networks: inflow / in-tarn / outflow all tagged to the same tarn
     # WBID (per instruction - matched like EA sub-points tagged to a lake)
@@ -424,7 +437,7 @@ build_hydroscape_sample_mapping <- function() {
 # are always >5km apart)
 resolve_hydroscape_site <- function(base_names, lat, lon, site_lookup, lake_metadata) {
   candidates <- lake_metadata %>% select(WBID, NAME, WBLAT, WBLONG)
-
+  
   purrr::pmap(list(base_names, lat, lon), function(nm, la, lo) {
     if (is.na(nm)) return(tibble(WBID = NA_integer_, site_name = NA_character_, n_candidates = 0L))
     matches <- candidates %>% filter(NAME == nm)
@@ -447,12 +460,12 @@ resolve_hydroscape_site <- function(base_names, lat, lon, site_lookup, lake_meta
 # ============================================================================
 load_hydroscape <- function(path, source_label, site_lookup, lake_metadata, var_mapping, sample_mapping) {
   raw <- read_csv(path, locale = locale(encoding = "latin1"), skip = 2,
-                   col_names = c("datetime_chr", "Sample_ID", "N", "W", "Temperature", "pH", "EC",
-                                  "NO2", "NO3", "NH4", "SRP", "d15N_NO3", "d18O_NO3"),
-                   col_types = cols(.default = "c"), show_col_types = FALSE) %>%
+                  col_names = c("datetime_chr", "Sample_ID", "N", "W", "Temperature", "pH", "EC",
+                                "NO2", "NO3", "NH4", "SRP", "d15N_NO3", "d18O_NO3"),
+                  col_types = cols(.default = "c"), show_col_types = FALSE) %>%
     filter(!is.na(Sample_ID), Sample_ID != "") %>%
     mutate(across(c(N, W, Temperature, pH, EC, NO2, NO3, NH4, SRP, d15N_NO3, d18O_NO3), as.numeric))
-
+  
   long <- raw %>%
     mutate(
       datetime = dmy_hm(datetime_chr, quiet = TRUE),
@@ -466,17 +479,17 @@ load_hydroscape <- function(path, source_label, site_lookup, lake_metadata, var_
     ) %>%
     mutate(raw_value = suppressWarnings(as.numeric(raw_value_chr))) %>%
     filter(!is.na(raw_value))
-
+  
   site_resolved <- resolve_hydroscape_site(long$base_lake_name, long$N, long$lon, site_lookup, lake_metadata)
   long <- bind_cols(long, site_resolved)
-
+  
   unmatched_rows <- long %>% filter(is.na(WBID))
   if (nrow(unmatched_rows) > 0) {
     log_unmatched(paste0("hydroscape_", source_label), unmatched_rows, "Sample_ID")
   }
-
+  
   mapped <- long %>% apply_variable_mapping("raw_variable", "Hydroscape", var_mapping)
-
+  
   mapped %>%
     transmute(
       source = paste0("Hydroscape_", source_label), site_id = WBID, site_name,
@@ -505,7 +518,7 @@ load_hydroscape <- function(path, source_label, site_lookup, lake_metadata, var_
 apply_variable_mapping <- function(df, raw_col, source_name, mapping) {
   map_sub <- mapping %>% filter(source == source_name) %>%
     select(raw_code, variable_code, standard_unit, conversion_factor, review)
-
+  
   df %>%
     left_join(map_sub, by = setNames("raw_code", raw_col)) %>%
     mutate(
@@ -522,7 +535,7 @@ apply_variable_mapping <- function(df, raw_col, source_name, mapping) {
 load_ukceh_chemistry <- function(path, site_lookup, var_mapping) {
   raw <- read.csv(path, colClasses = c(chemvalu = "numeric")) %>%
     mutate(variable = str_trim(variable))
-
+  
   df <- raw %>%
     transmute(
       date = as.Date(date),
@@ -611,7 +624,7 @@ load_lakestour_chem <- function(path, site_lookup, var_mapping, name_aliases) {
   # normalise to a single space so they match the mapping table's raw_code
   names(raw) <- str_squish(gsub("[\r\n]+", " ", names(raw)))
   names(raw)[1:5] <- c("site_name_raw", "date", "year", "month", "season")
-
+  
   long <- raw %>%
     filter(!is.na(site_name_raw)) %>%
     mutate(date = as.Date(date)) %>%
@@ -627,17 +640,17 @@ load_lakestour_chem <- function(path, site_lookup, var_mapping, name_aliases) {
         site_name_raw
       )
     )
-
+  
   mapped <- long %>%
     apply_variable_mapping("raw_variable", "UKCEH_LakesTour_CHEM", var_mapping)
-
+  
   m <- site_lookup %>% select(WBID, NAME) %>% distinct()
   joined <- mapped %>% left_join(m, by = c("site_name_resolved" = "NAME"))
   unmatched_rows <- joined %>% filter(is.na(WBID))
   if (nrow(unmatched_rows) > 0) {
     log_unmatched("lakestour_chem_sites", unmatched_rows, "site_name_raw")
   }
-
+  
   joined %>%
     transmute(
       source = "UKCEH_LakesTour_CHEM", site_id = WBID, site_name = site_name_resolved,
@@ -672,7 +685,7 @@ load_lakestour_teox <- function(path, site_lookup, var_mapping) {
   # correct; suppress it here rather than let it leak to the console.
   raw <- raw %>%
     mutate(across(c(DEPTH, TEMP, `OXY(mg/L)`, `OXY(%)`, OXY_umolL),
-                   ~ suppressWarnings(as.numeric(na_if(.x, "NA")))))
+                  ~ suppressWarnings(as.numeric(na_if(.x, "NA")))))
   long <- raw %>%
     transmute(
       date = parse_lakestour_teox_date(DATE), source_site_code = LAKE, depth_m = DEPTH,
@@ -682,9 +695,9 @@ load_lakestour_teox <- function(path, site_lookup, var_mapping) {
     pivot_longer(cols = c(TEMP, `OXY(mg/L)`, `OXY(%)`, `OXY(µmol/L)`),
                  names_to = "raw_variable", values_to = "raw_value") %>%
     filter(!is.na(raw_value))
-
+  
   mapped <- long %>% apply_variable_mapping("raw_variable", "UKCEH_LakesTour_TeOx", var_mapping)
-
+  
   mapped %>%
     attach_site_id("source_site_code", site_lookup, "site_lakestour_chemteox", "lakestour_teox_sites") %>%
     transmute(
@@ -723,6 +736,33 @@ load_uwmn <- function(path, site_lookup, var_mapping) {
 }
 
 # ============================================================================
+# UKCEH_UWMN_chem: UWMN_Scoat_Burnmoor_chem.xlsx Chemistry data multiple variable
+# Site names ("Burnmoor Tarn","Scoat Tarn") match master NAME directly, but
+# we route through site_UWMN mapping column for consistency/robustness.
+# ============================================================================
+load_uwmn_chem <- function(path, site_lookup, var_mapping) {
+  raw <- read_excel(path)
+  
+  df <- raw %>%
+    mutate(date = as.Date(Date), 
+           source_site_code = Site) %>% select(-Site, -Date) |> 
+    pivot_longer(cols = -c(source_site_code, date),
+                 names_to = "raw_variable", values_to = "raw_value") %>%
+    apply_variable_mapping("raw_variable", "UKCEH_UWMN_chem", var_mapping) %>%
+    attach_site_id("source_site_code", site_lookup, "site_UWMN", "uwmn_sites") %>%
+    transmute(
+      source = "UKCEH_UWMN_chem", site_id, site_name, source_site_code,
+      date, datetime = as.POSIXct(NA), variable_code,
+      value = raw_value * conversion_factor, unit = standard_unit,
+      depth_m = NA_real_, depth_zone = NA_character_, censored = FALSE,
+      raw_variable, raw_value,
+      raw_unit = NA_character_, notes
+    )
+  df
+}
+
+
+# ============================================================================
 # EA_WQ: LDFiltered_20XX.csv - loops over every file matching the pattern in
 # the given folder. Only water-quality determinands are kept (weather codes,
 # lab admin numbers, and grid references are dropped, per Sven's decision).
@@ -737,7 +777,7 @@ EA_NON_WQ_DETERMINANDS <- c(
 load_ea_wq_folder <- function(folder, site_lookup, var_mapping) {
   files <- list.files(folder, pattern = "^LDFiltered_[0-9]{4}\\.csv$", full.names = TRUE)
   if (length(files) == 0) stop("No LDFiltered_YYYY.csv files found in ", folder)
-
+  
   purrr::map_dfr(files, function(f) {
     raw <- read.csv(f, stringsAsFactors = FALSE)
     raw %>%
@@ -763,10 +803,10 @@ load_ea_wq_folder <- function(folder, site_lookup, var_mapping) {
       depth_m = NA_real_, depth_zone = NA_character_, censored,
       raw_variable, raw_value, raw_unit = raw_unit_reported,
       notes = if_else(censored,
-                       paste0(notes, if_else(notes == "", "", "; "),
-                              "censored result (qualifier: ", censor_qualifier,
-                              "), value = reported detection/quantification limit"),
-                       notes)
+                      paste0(notes, if_else(notes == "", "", "; "),
+                             "censored result (qualifier: ", censor_qualifier,
+                             "), value = reported detection/quantification limit"),
+                      notes)
     )
 }
 
@@ -794,23 +834,23 @@ DEPTH_RESOLVED_SOURCES <- c(
 )
 
 aggregate_depth_profiles <- function(df) {
-
+  
   depth_rows <- df %>% filter(source %in% DEPTH_RESOLVED_SOURCES)
   other_rows <- df %>% filter(!source %in% DEPTH_RESOLVED_SOURCES)
-
+  
   grp <- depth_rows %>%
     group_by(source, site_id, site_name, source_site_code, date, datetime,
              variable_code, unit, raw_variable, raw_unit, notes)
-
+  
   profile_summary <- grp %>%
     summarise(max_depth = max(depth_m, na.rm = TRUE), .groups = "drop")
-
+  
   depth_with_maxdepth <- depth_rows %>%
     left_join(profile_summary,
               by = c("source", "site_id", "site_name", "source_site_code",
                      "date", "datetime", "variable_code", "unit",
                      "raw_variable", "raw_unit", "notes"))
-
+  
   make_zone_summary <- function(data, zone_name, filter_expr) {
     data %>%
       filter(!!filter_expr) %>%
@@ -824,16 +864,16 @@ aggregate_depth_profiles <- function(df) {
       ) %>%
       mutate(depth_zone = zone_name, depth_m = NA_real_, censored = FALSE)
   }
-
+  
   surface <- make_zone_summary(depth_with_maxdepth, "surface", quo(depth_m <= 1))
   bottom  <- make_zone_summary(depth_with_maxdepth, "bottom",  quo(depth_m >= max_depth - 1))
   whole   <- make_zone_summary(depth_with_maxdepth, "whole_lake", quo(TRUE))
-
+  
   depth_summarised <- bind_rows(surface, bottom, whole) %>%
     select(source, site_id, site_name, source_site_code, date, datetime,
            variable_code, value, unit, depth_m, depth_zone, censored,
            raw_variable, raw_value, raw_unit, notes, n_depths_averaged)
-
+  
   bind_rows(
     other_rows %>% mutate(n_depths_averaged = NA_integer_),
     depth_summarised
@@ -871,7 +911,7 @@ ROUND_DP <- 6
 # always keeps the same row. Review duplicate_records_removed.csv if a
 # different survivor should be picked for a particular case.
 deduplicate_records <- function(df) {
-
+  
   df <- df %>%
     mutate(
       .dedup_row_id = row_number(),
@@ -885,9 +925,9 @@ deduplicate_records <- function(df) {
       # on the same date as "duplicates". Unmatched rows are therefore only
       # compared against OTHER ROWS WITH THE SAME RAW source_site_code.
       match_key = if_else(!is.na(site_id), paste0("WBID:", site_id),
-                           paste0("UNMATCHED:", source_site_code))
+                          paste0("UNMATCHED:", source_site_code))
     )
-
+  
   dup_groups <- df %>%
     group_by(match_key, date, variable_code, unit, depth_zone, censored, value_rounded) %>%
     mutate(
@@ -914,16 +954,16 @@ deduplicate_records <- function(df) {
     group_by(dedup_subgroup) %>%
     mutate(n_in_group = n(), group_id = cur_group_id()) %>%
     ungroup()
-
+  
   duplicated_groups <- dup_groups %>% filter(n_in_group > 1)
-
+  
   if (nrow(duplicated_groups) == 0) {
     return(list(
       deduplicated = df %>% select(-.dedup_row_id, -value_rounded, -match_key),
       removed_log = tibble()
     ))
   }
-
+  
   # within each duplicate group, keep the first row after sorting by source
   # (alphabetical, deterministic) and log the rest as removed
   duplicated_groups <- duplicated_groups %>%
@@ -931,10 +971,10 @@ deduplicate_records <- function(df) {
     arrange(source, source_site_code, .by_group = TRUE) %>%
     mutate(is_kept = row_number() == 1) %>%
     ungroup()
-
+  
   kept_from_dups <- duplicated_groups %>% filter(is_kept)
   removed <- duplicated_groups %>% filter(!is_kept)
-
+  
   # build the review log: one row per REMOVED duplicate, naming which source
   # it was removed in favour of
   removed_log <- removed %>%
@@ -948,14 +988,14 @@ deduplicate_records <- function(df) {
       kept_source, kept_source_site_code
     ) %>%
     arrange(site_id, date, variable_code)
-
+  
   non_duplicated <- dup_groups %>% filter(n_in_group == 1)
-
+  
   deduplicated <- bind_rows(non_duplicated, kept_from_dups) %>%
     select(-.dedup_row_id, -value_rounded, -match_key, -n_in_group, -group_id,
            -n_distinct_sources, -dedup_subgroup, -is_kept) %>%
     arrange(site_id, date, source, variable_code)
-
+  
   list(deduplicated = deduplicated, removed_log = removed_log)
 }
 

@@ -75,6 +75,7 @@ path_secchi    <- file.path(validation_dir, "UKCEH_Monitoring", "Secchi.csv")
 path_tempox    <- file.path(validation_dir, "UKCEH_Monitoring", "temperature and oxygen.csv")
 path_lakestour <- file.path(validation_dir, "UKCEH_LakesTour", "Lakes_Tour_Chem_TeOx.xlsx")
 path_uwmn      <- file.path(validation_dir, "UKCEH_UWMN", "UWMN_Scoat_Burnmoor.xlsx")
+path_uwmn_chem <- file.path(validation_dir, "UKCEH_UWMN", "UWMN_Scoat_Burnmoor_chem.xlsx")
 path_ea_folder <- file.path(validation_dir, "EA_WQ")
 path_hydroscape_lakes   <- file.path(validation_dir, "Hydroscape", "hydroscape_chemistry_lakes_eidc.csv")
 path_hydroscape_uplands <- file.path(validation_dir, "Hydroscape", "hydroscape_chemistry_uplands_eidc.csv")
@@ -113,6 +114,9 @@ d_lt_teox <- load_lakestour_teox(path_lakestour, site_lookup, var_mapping)
 message("Loading UKCEH_UWMN...")
 d_uwmn <- load_uwmn(path_uwmn, site_lookup, var_mapping)
 
+message("Loading UKCEH_UWMN_chem...")
+d_uwmn_chem <- load_uwmn_chem(path_uwmn_chem, site_lookup, var_mapping)
+
 message("Loading EA_WQ LDFiltered_YYYY.csv files...")
 d_ea <- load_ea_wq_folder(path_ea_folder, site_lookup, var_mapping)
 
@@ -124,7 +128,7 @@ d_hydro_uplands <- load_hydroscape(path_hydroscape_uplands, "uplands", site_look
 
 # ---- 4. combine + depth aggregation ------------------------------------------
 message("Combining all sources...")
-combined_raw <- bind_rows(d_chem, d_secchi, d_tempox, d_lt_chem, d_lt_teox, d_uwmn, d_ea,
+combined_raw <- bind_rows(d_chem, d_secchi, d_tempox, d_lt_chem, d_lt_teox, d_uwmn, d_uwmn_chem, d_ea,
                           d_hydro_lakes, d_hydro_uplands)
 
 message("Aggregating depth-resolved profiles (surface / bottom / whole-lake mean)...")
